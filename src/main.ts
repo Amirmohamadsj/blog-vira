@@ -5,11 +5,13 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { LoggerService } from './infra/logger/logger.service.js';
 import { LoggerInterceptor } from './infra/logger/logger.interceptor.js';
 import { LoggerExceptionFilter } from './infra/logger/logger-exception.filter.js';
-
+import cookieParser from 'cookie-parser';
 
 async function bootstrap() {
   
   const app = await NestFactory.create(MainModule,{bufferLogs:true});
+
+  app.use(cookieParser());
 
   app.useLogger(app.get(LoggerService));
   app.useGlobalInterceptors(app.get(LoggerInterceptor));

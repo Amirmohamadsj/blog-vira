@@ -1,4 +1,4 @@
-import { Controller,Body,HttpCode,HttpStatus,Inject,Post, UseGuards,Req } from '@nestjs/common';
+import { Controller,Body,HttpCode,Res,HttpStatus,Inject,Post, UseGuards,Req,UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { LoginAuthModels } from '../../core/models/auth-models/login-auth.models.js';
 import { CreateUserModels } from '../../core/models/user-models/create-user.models.js';
@@ -6,11 +6,15 @@ import { AuthGuard } from '../../common/guards/auth.guard.js';
 import type { Request } from 'express';
 import { AuthTokenPayload } from '../../core/types/auth-token-payload.type.js';
 import { ChangePasswordModels } from '../../core/models/auth-models/change-password.models.js';
-
+import type { Response } from 'express';
 import {ApiTags,ApiOperation,ApiBearerAuth,ApiResponse,ApiBody,} from '@nestjs/swagger';
 
 type AuthenticatedRequest = Request & {
   user: AuthTokenPayload;
+};
+
+type CookieRequest = Request & {
+    cookies?: Record<string, string>;
 };
 
 @ApiTags('Auth')
@@ -20,6 +24,17 @@ export class AuthController {
     @Inject(AuthService)
     private readonly authService! : AuthService;
 
+    private getCookieOptions(expiresAt?: number) {
+        return {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax' as const,
+            path: '/auth',
+            ...(expiresAt && {
+                expires: new Date(expiresAt),
+            }),
+        };
+    }
 
     @ApiOperation({
         summary: 'Register a new user',
@@ -63,8 +78,21 @@ export class AuthController {
     })
     @Post('login')
     @HttpCode(HttpStatus.OK)
-    login(@Body() loginAuthModels : LoginAuthModels){
-        return this.authService.login(loginAuthModels);
+    async login(
+        @Body() loginAuthModels: LoginAuthModels,
+        @Res({ passthrough: true }) response: Response,
+    ) {
+        const result = await this.authService.login(loginAuthModels);
+
+        response.cookie(
+            'refresh_token',
+            result.refreshToken,
+            this.getCookieOptions(result.expiresAt),
+        );
+
+        const { refreshToken, expiresAt, ...safeResult } = result;
+
+        return safeResult;
     }
 
 
@@ -104,7 +132,7 @@ export class AuthController {
     @ApiBearerAuth()
     @ApiOperation({
         summary: 'User logout',
-        description: 'Invalidates the current access token.',
+        description: 'Revokes the current session and clears the refresh token cookie.',
     })
     @ApiResponse({
         status: 200,
@@ -118,13 +146,42 @@ export class AuthController {
     @Post('logout')
     @HttpCode(HttpStatus.OK)
     async logout(
-        @Req() request : AuthenticatedRequest,
-    ):Promise<{ message : string}>{
-     const authorization = request.headers.authorization;        
-     const token = authorization!.slice(7);
+        @Req() request: AuthenticatedRequest,
+        @Res({ passthrough: true }) response: Response,
+    ) {
+        const result = await this.authService.logout(request.user.sid);
 
-        return this.authService.logout(token,request.user)
+        response.clearCookie(
+            'refresh_token',
+            this.getCookieOptions(),
+        );
+
+        return result;
+}
+
+    @Post('refresh')
+    @HttpCode(HttpStatus.OK)
+    async refresh(
+        @Req() request: CookieRequest,
+        @Res({ passthrough: true }) response: Response,
+    ) {
+        const refreshToken = request.cookies?.refresh_token;
+
+        if (!refreshToken) {
+            throw new UnauthorizedException('Refresh token is missing');
+        }
+
+        const result = await this.authService.refresh(refreshToken);
+
+        response.cookie(
+            'refresh_token',
+            result.refreshToken,
+            this.getCookieOptions(result.expiresAt),
+        );
+
+        return {
+            accessToken: result.accessToken,
+        };
     }
-
 
 }

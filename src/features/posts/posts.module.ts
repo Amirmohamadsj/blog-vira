@@ -11,13 +11,23 @@ import { JwtModuleInfra } from '../../infra/jwt/jwt.module.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthGuard } from '../../common/guards/auth.guard.js';
 import { RedisCacheModule } from '../../infra/cache/redis-cache.module.js';
+import { RedisSessionService } from '../../infra/session/redis-session.service.js';
+import { SessionService } from '../../core/auth/session-service.js';
 
 @Module({
   imports:[TypeOrmModule.forFeature([Post,Category,Tag,Media,User]),
   JwtModuleInfra,AuthModule,RedisCacheModule
   
 ],
-  providers: [PostsService,AuthGuard],
+ providers: [
+  PostsService,
+  AuthGuard,
+  RedisSessionService,
+  {
+    provide: SessionService,
+    useExisting: RedisSessionService,
+  },
+],
   controllers: [PostsController],
   exports:[PostsService]
 })

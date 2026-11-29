@@ -1,6 +1,9 @@
-
 export type AuthTokenPayload = {
   sub: number;
   role: 'user' | 'admin';
-  exp? : number
+  jti: string;
+  sid: string;
+  token_use: 'access';
+  iat: number;
+  exp: number;
 };

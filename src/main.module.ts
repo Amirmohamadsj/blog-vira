@@ -47,6 +47,7 @@ import { LoggerModule } from './infra/logger/logger.module.js';
     JwtModuleInfra,
     RedisCacheModule,
     StorageModule,
+    
   ],
 })
 export class MainModule {}

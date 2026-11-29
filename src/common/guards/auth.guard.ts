@@ -1,9 +1,14 @@
-import { CanActivate,ExecutionContext,Inject,Injectable,UnauthorizedException } from "@nestjs/common";
-import { Request } from "express";
-import { TokenService } from "../../core/auth/token-service.js";
-import { AuthTokenPayload } from "../../core/types/auth-token-payload.type.js";
-import { createHash } from "node:crypto";
-import { CacheService } from "../../core/cache/cache.service.js";
+import {
+  CanActivate,
+  ExecutionContext,
+  Inject,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import type { Request } from 'express';
+import { TokenService } from '../../core/auth/token-service.js';
+import { SessionService } from '../../core/auth/session-service.js';
+import type { AuthTokenPayload } from '../../core/types/auth-token-payload.type.js';
 
 type AuthenticatedRequest = Request & {
   user: AuthTokenPayload;
@@ -14,11 +19,12 @@ export class AuthGuard implements CanActivate {
   @Inject(TokenService)
   private readonly tokenService!: TokenService;
 
-  @Inject(CacheService)
-  private readonly casheService! : CacheService;
+  @Inject(SessionService)
+  private readonly sessionService!: SessionService;
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    const request =
+      context.switchToHttp().getRequest<AuthenticatedRequest>();
 
     const authorization = request.headers.authorization;
 
@@ -36,19 +42,18 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException('Invalid or expired token');
     }
 
-    const tokenHash = createHash('sha256')
-      .update(token)
-      .digest('hex');
+    const session = await this.sessionService.findById(payload.sid);
 
-    const isBlacklisted = await this.casheService.get(
-      `auth:blacklist:${tokenHash}`,
-    );
-
-    if (isBlacklisted) {
-      throw new UnauthorizedException('Token has been revoked');
+    if (
+      !session ||
+      session.expiresAt <= Date.now() ||
+      session.userId !== payload.sub
+    ) {
+      throw new UnauthorizedException('Session is invalid or expired');
     }
 
     request.user = payload;
+
     return true;
   }
 }

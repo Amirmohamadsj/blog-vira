@@ -36,4 +36,29 @@ export class RedisCacheService
 
     return result === 'OK';
   }
+
+    async eval(
+      script: string,
+      keys: string[],
+      args: string[],
+  ): Promise<unknown> {
+      return this.redis.eval(
+          script,
+          keys.length,
+          ...keys,
+          ...args,
+      );
+  }
+
+  async sAdd(key: string, member: string): Promise<void> {
+      await this.redis.sadd(key, member);
+  }
+
+  async sMembers(key: string): Promise<string[]> {
+      return this.redis.smembers(key);
+  }
+
+  async sRem(key: string, member: string): Promise<void> {
+      await this.redis.srem(key, member);
+  }
 }

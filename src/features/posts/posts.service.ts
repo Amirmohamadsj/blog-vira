@@ -21,8 +21,13 @@ import { CreatePostModels } from '../../core/models/post-models/create-post.mode
 import { UpdatePostModels } from '../../core/models/post-models/update-post.models.js';
 import { AuthTokenPayload } from '../../core/types/auth-token-payload.type.js';
 import { createSlug } from '../../core/utils/slug.util.js';
-import { title } from 'process';
 
+
+type PostsScrollResult = {
+  items: Post[];
+  hasMore: boolean;
+  nextSkip: number | null;
+};
 
 @Injectable()
 export class PostsService {
@@ -71,7 +76,9 @@ export class PostsService {
         return slug;
     }
 
-    async getPosts(query: QueryPostsModels): Promise<Post[]> {
+    async getPosts(
+       query: QueryPostsModels,
+    ): Promise<PostsScrollResult> {
         const skip = query.skip ?? 0;
         const take = 4;
 
@@ -88,7 +95,7 @@ export class PostsService {
         const cachedPosts = await this.cacheService.get(cacheKey);
 
         if (cachedPosts !== null) {
-            return JSON.parse(cachedPosts) as Post[];
+            return JSON.parse(cachedPosts) as PostsScrollResult;
         }
 
         const queryBuilder = this.postRepository
@@ -97,47 +104,54 @@ export class PostsService {
             .leftJoinAndSelect('post.category', 'category')
             .leftJoinAndSelect('post.tags', 'tags')
             .leftJoinAndSelect('post.coverMedia', 'coverMedia')
-            .where('post.status = :status', {
-                status: 'published',
-            });
+            .where('post.status = :status', { status: 'published' });
 
         applyQueryOptions(
             queryBuilder,
             {
-                search: query.search,
-                filters: {
-                    categoryId: query.categoryId,
-                    authorId: query.authorId,
-                },
-                sortBy: query.sortBy,
-                sortOrder: query.sortOrder,
+            search: query.search,
+            filters: {
+                categoryId: query.categoryId,
+                authorId: query.authorId,
+            },
+            sortBy: query.sortBy,
+            sortOrder: query.sortOrder,
             },
             {
-                searchColumns: ['post.title', 'post.content'],
-                allowedFilters: {
-                    categoryId: 'category.id',
-                    authorId: 'author.id',
-                },
-                allowedSorts: {
-                    createdAt: 'post.createdAt',
-                    updatedAt: 'post.updatedAt',
-                    title: 'post.title',
-                },
+            searchColumns: ['post.title', 'post.content'],
+            allowedFilters: {
+                categoryId: 'category.id',
+                authorId: 'author.id',
+            },
+            allowedSorts: {
+                createdAt: 'post.createdAt',
+                updatedAt: 'post.updatedAt',
+                title: 'post.title',
+            },
             },
         );
 
         const posts = await queryBuilder
             .skip(skip)
-            .take(take)
+            .take(take + 1)
             .getMany();
+
+        const hasMore = posts.length > take;
+        const items = posts.slice(0, take);
+
+        const result: PostsScrollResult = {
+            items,
+            hasMore,
+            nextSkip: hasMore ? skip + items.length : null,
+        };
 
         await this.cacheService.set(
             cacheKey,
-            JSON.stringify(posts),
+            JSON.stringify(result),
             60,
         );
 
-        return posts;
+        return result;
     }
 
     async getPost(id:number):Promise<Post>{
@@ -355,7 +369,10 @@ export class PostsService {
   
     async getAllPostsForAdmin(
         query: QueryPostsModels,
-    ): Promise<Post[]> {
+    ): Promise<PostsScrollResult> {
+        const skip = query.skip ?? 0;
+        const take = 4;
+
         const queryBuilder = this.postRepository
             .createQueryBuilder('post')
             .leftJoinAndSelect('post.author', 'author')
@@ -377,13 +394,11 @@ export class PostsService {
             },
             {
             searchColumns: ['post.title', 'post.content'],
-
             allowedFilters: {
                 categoryId: 'category.id',
                 authorId: 'author.id',
                 status: 'post.status',
             },
-
             allowedSorts: {
                 createdAt: 'post.createdAt',
                 updatedAt: 'post.updatedAt',
@@ -392,7 +407,19 @@ export class PostsService {
             },
         );
 
-    return queryBuilder.getMany();
+        const posts = await queryBuilder
+            .skip(skip)
+            .take(take + 1)
+            .getMany();
+
+        const hasMore = posts.length > take;
+        const items = posts.slice(0, take);
+
+        return {
+            items,
+            hasMore,
+            nextSkip: hasMore ? skip + items.length : null,
+        };
     }
 
     async getPostForAdmin(id: number) {

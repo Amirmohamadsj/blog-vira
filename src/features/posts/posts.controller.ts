@@ -51,6 +51,13 @@ export class PostsController {
         summary: 'Get all published posts',
         description: 'Retrieves published posts with search, filtering and sorting options.',
     })
+    @ApiQuery({
+        name: 'skip',
+        required: false,
+        type: Number,
+        example: 0,
+        description: 'Number of posts to skip for infinite scrolling',
+    })
     @ApiResponse({ status: 200, description: 'Posts retrieved successfully.' })
     @ApiResponse({ status: 400, description: 'Invalid query parameters.' })
     @Get()
@@ -78,6 +85,13 @@ export class PostsController {
     @ApiOperation({
         summary: 'Get all posts for admin',
         description: 'Retrieves all posts, including unpublished posts. Admin access only.',
+    })
+    @ApiQuery({
+        name: 'skip',
+        required: false,
+        type: Number,
+        example: 0,
+        description: 'Number of posts to skip for infinite scrolling',
     })
     @ApiResponse({ status: 200, description: 'Posts retrieved successfully.' })
     @ApiResponse({ status: 401, description: 'Unauthorized.' })

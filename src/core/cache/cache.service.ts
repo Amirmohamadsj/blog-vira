@@ -14,4 +14,16 @@ export abstract class  CacheService {
     ):Promise<boolean>;
     
     abstract del(key : string):Promise<void>;
+
+    abstract eval(
+        script: string,
+        keys: string[],
+        args: string[],
+    ): Promise<unknown>;
+
+    abstract sAdd(key: string, member: string): Promise<void>;
+
+    abstract sMembers(key: string): Promise<string[]>;
+
+    abstract sRem(key: string, member: string): Promise<void>;
 }

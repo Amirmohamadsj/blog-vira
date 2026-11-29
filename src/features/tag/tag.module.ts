@@ -4,13 +4,27 @@ import { TagController } from './tag.controller.js';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Tag } from '../../core/entities/tag.entity.js';
 import { JwtModuleInfra } from '../../infra/jwt/jwt.module.js';
-import { AuthModule } from '../auth/auth.module.js';
 import { RedisCacheModule } from '../../infra/cache/redis-cache.module.js';
+import { AuthGuard } from '../../common/guards/auth.guard.js';
+import { RedisSessionService } from '../../infra/session/redis-session.service.js';
+import { SessionService } from '../../core/auth/session-service.js';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([Tag]),JwtModuleInfra,AuthModule,RedisCacheModule],
-  providers: [TagService,AuthModule],
+  imports: [
+    TypeOrmModule.forFeature([Tag]),
+    JwtModuleInfra,
+    RedisCacheModule,
+  ],
+  providers: [
+    TagService,
+    AuthGuard,
+    RedisSessionService,
+    {
+      provide: SessionService,
+      useExisting: RedisSessionService,
+    },
+  ],
   controllers: [TagController],
-  exports : [TagService]
+  exports: [TagService],
 })
 export class TagModule {}
