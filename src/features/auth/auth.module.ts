@@ -29,6 +29,7 @@ import { SessionService } from '../../core/auth/session-service.js';
     AuthService,
     AuthGuard,
     RolesGuard,
+    SessionService
   ],
 })
 export class AuthModule {}
