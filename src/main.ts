@@ -30,6 +30,11 @@ async function bootstrap() {
     .setDescription('API documentation for the blog management system')
     .setVersion('1.0')
     .addBearerAuth()
+    .addCookieAuth('refresh_token', {
+      type: 'apiKey',
+      in: 'cookie',
+      name: 'refresh_token',
+    })
     .build();
   const document = SwaggerModule.createDocument(app, config);
 

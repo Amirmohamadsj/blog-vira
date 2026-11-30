@@ -76,7 +76,13 @@ export class QueryPostsModels {
   @IsIn(['ASC', 'DESC'])
   sortOrder?: 'ASC' | 'DESC';
 
-  @ApiPropertyOptional({ default: 0, minimum: 0 })
+  @ApiPropertyOptional({
+    description: 'Number of posts to skip. Used for infinite scrolling.',
+    type: Number,
+    example: 0,
+    default: 0,
+    minimum: 0,
+  })
   @IsOptional()
   @IsInt()
   @Min(0)

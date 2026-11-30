@@ -7,7 +7,7 @@ import type { Request } from 'express';
 import { AuthTokenPayload } from '../../core/types/auth-token-payload.type.js';
 import { ChangePasswordModels } from '../../core/models/auth-models/change-password.models.js';
 import type { Response } from 'express';
-import {ApiTags,ApiOperation,ApiBearerAuth,ApiResponse,ApiBody,} from '@nestjs/swagger';
+import {ApiTags,ApiOperation,ApiBearerAuth,ApiResponse,ApiBody,ApiCookieAuth,} from '@nestjs/swagger';
 
 type AuthenticatedRequest = Request & {
   user: AuthTokenPayload;
@@ -159,6 +159,31 @@ export class AuthController {
         return result;
 }
 
+    @ApiOperation({
+        summary: 'Refresh access token',
+        description: `
+        Generates a new access token using the refresh token
+        stored in the HttpOnly refresh_token cookie.
+        The refresh token cookie is rotated after successful refresh.
+        `,
+    })
+    @ApiResponse({
+        status: 200,
+        description: 'Access token refreshed successfully.',
+        schema: {
+            example: {
+                accessToken: 'eyJhbGciOiJIUzI1NiIs...',
+            },
+        },
+    })
+    @ApiResponse({
+        status: 401,
+        description: 'Refresh token is missing, invalid, expired or revoked.',
+    })
+    @ApiResponse({
+        status: 400,
+        description: 'Invalid refresh token.',
+    })
     @Post('refresh')
     @HttpCode(HttpStatus.OK)
     async refresh(
