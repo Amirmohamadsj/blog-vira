@@ -80,7 +80,7 @@ export class PostsService {
        query: QueryPostsModels,
     ): Promise<PostsScrollResult> {
         const skip = query.skip ?? 0;
-        const take = 4;
+        const take = query.limit ?? 4;
 
         const cacheKey = `posts:all:${JSON.stringify({
             search: query.search,
@@ -154,18 +154,28 @@ export class PostsService {
         return result;
     }
 
-    async getPost(id:number):Promise<Post>{
+
+    async getPost(id: number): Promise<Post> {
         const cacheKey = `posts:${id}`;
 
         const cachedPost = await this.cacheService.get(cacheKey);
 
-        if(cachedPost !== null){
-            return JSON.parse(cachedPost) as Post
+        if (cachedPost !== null) {
+            const post = JSON.parse(cachedPost) as Post;
+
+            if (post.status !== PostStatus.PUBLISHED) {
+                throw new NotFoundException('Post not found');
+            }
+
+            return post;
         }
 
         const post = await this.postRepository.findOne({
-            where: { id },
-                relations: {
+            where: {
+                id,
+                status: PostStatus.PUBLISHED,
+            },
+            relations: {
                 author: true,
                 category: true,
                 tags: true,
@@ -176,13 +186,16 @@ export class PostsService {
         if (!post) {
             throw new NotFoundException('Post not found');
         }
+
         await this.cacheService.set(
             cacheKey,
             JSON.stringify(post),
             60,
         );
+
         return post;
     }
+
 
 
     async createPost(
@@ -371,7 +384,7 @@ export class PostsService {
         query: QueryPostsModels,
     ): Promise<PostsScrollResult> {
         const skip = query.skip ?? 0;
-        const take = 4;
+        const take = query.limit ?? 4;
 
         const queryBuilder = this.postRepository
             .createQueryBuilder('post')

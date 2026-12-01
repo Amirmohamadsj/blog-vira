@@ -7,6 +7,7 @@ import {
   IsString,
   MaxLength,
   Min,
+  Max,
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { PostStatus } from '../../enums/post-status.enum.js';
@@ -88,4 +89,19 @@ export class QueryPostsModels {
   @Min(0)
   @Type(() => Number)
   skip?: number = 0;
+
+    @ApiPropertyOptional({
+      description: 'Maximum number of posts to return per request.',
+      type: Number,
+      example: 4,
+      default: 4,
+      minimum: 1,
+      maximum: 20,
+    })
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt()
+    @Min(1)
+    @Max(20)
+    limit?: number = 4;
 }

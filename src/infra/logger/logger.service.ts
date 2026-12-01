@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable,ConsoleLogger } from '@nestjs/common';
 import type { LoggerService as NestLoggerService } from '@nestjs/common';
 
 import { readFileSync } from 'node:fs';
@@ -56,6 +56,16 @@ function getLogLevels(): LogLevel[] {
 
     return LOG_LEVELS[logLevel as LogLevel] ?? LOG_LEVELS[defaultLevel];
 }
+
+const LOG_COLORS: Record<LogLevel, string> = {
+    error: '\x1b[31m',
+    warn: '\x1b[33m',
+    log: '\x1b[32m',
+    debug: '\x1b[36m',
+    verbose: '\x1b[35m',
+};
+
+const RESET_COLOR = '\x1b[0m';
 
 function formatLog(entry: LogEntry, isDevelopment: boolean): string {
     if (isDevelopment) {
@@ -150,7 +160,26 @@ export class LoggerService implements NestLoggerService {
             error: metadata?.error,
         };
 
-        console.log(formatLog(entry, this.isDevelopment));
+        const output = formatLog(entry, this.isDevelopment);
+
+        const logger = new ConsoleLogger(entry.context ?? 'Application');
+
+        switch (level) {
+            case 'error':
+                logger.error(output);
+                break;
+            case 'warn':
+                logger.warn(output);
+                break;
+            case 'debug':
+                logger.debug(output);
+                break;
+            case 'verbose':
+                logger.verbose(output);
+                break;
+            default:
+                logger.log(output);
+        }
     }
 
     log(message: unknown, ...optionalParams: unknown[]): void {

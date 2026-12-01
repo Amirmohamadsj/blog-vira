@@ -316,7 +316,15 @@ export class MediaService {
     }
 
     async getReadAccess(id:number):Promise<string>{
+
+        console.log('========== MEDIA ACCESS START ==========');
+        console.log('Requested Media ID:', id);
         const media = await this.findOne(id);
+
+        console.log('Media Path:', media.path);
+    console.log('Media MIME Type:', media.mimeType);
+
+
         const[isAvatar, isPublishedCover, isPublishedBlockImage] = await Promise.all([
             this.userRepository
                 .createQueryBuilder('user')
@@ -342,12 +350,22 @@ export class MediaService {
 
         ]);
 
+        console.log('Is Avatar:', isAvatar);
+    console.log('Is Published Cover:', isPublishedCover);
+    console.log('Is Published Block Image:', isPublishedBlockImage)
+
+
         if(!isAvatar && !isPublishedCover && !isPublishedBlockImage){
             throw new ForbiddenException('You are not allowed to access this media.');
         }
+
+        console.log('Generating MinIO Read Access...');
         const access = await this.storageService.getReadAccess(media.path,300);
 
+console.log('Generated Access URL:', access.url);
+    console.log('========== MEDIA ACCESS END ==========');
 
+    
         return access.url;
     }
 
