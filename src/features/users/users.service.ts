@@ -14,14 +14,21 @@ export class UsersService {
     private readonly userRepository! : Repository<User>
 
     async getUsers(){
-        const user = await this.userRepository.find()
+        const user = await this.userRepository.find({
+            relations : {
+                avatarMedia : true
+            }
+        })
 
         return user
     }
 
     async getUser(id : number){
         const user = await this.userRepository.findOne({
-            where : {id}
+            where : { id },
+            relations : {
+                avatarMedia : true,
+            },
         })
 
         if(!user){
@@ -96,6 +103,9 @@ export class UsersService {
 
         const updatedUser = await this.userRepository.findOne({
             where: { id },
+            relations : {
+                avatarMedia : true
+            }
         });
         
         if (!updatedUser) {
