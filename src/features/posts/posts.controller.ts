@@ -66,6 +66,57 @@ export class PostsController {
     }
 
 
+    @Get('top-authors')
+    @ApiOperation({
+        summary: 'Get top authors',
+        description:
+            'Returns the top four authors based on the number of published posts. Authors without published posts are excluded.',
+    })
+    @ApiOkResponse({
+        description: 'Top authors retrieved successfully.',
+        schema: {
+            type: 'array',
+            items: {
+                type: 'object',
+                properties: {
+                    id: {
+                        type: 'number',
+                        example: 12,
+                    },
+                    username: {
+                        type: 'string',
+                        example: 'authorA',
+                    },
+                    avatarMedia: {
+                        type: 'object',
+                        nullable: true,
+                        properties: {
+                            id: {
+                                type: 'number',
+                                example: 3,
+                            },
+                            filename: {
+                                type: 'string',
+                                example: 'e98501f1-a44f-48ed-837a-b2b5772888bc',
+                            },
+                            path: {
+                                type: 'string',
+                                example: 'media/e98501f1-a44f-48ed-837a-b2b5772888bc',
+                            },
+                        },
+                    },
+                    articleCount: {
+                        type: 'number',
+                        example: 8,
+                    },
+                },
+            },
+        },
+    })
+    async getTopAuthors() {
+        return this.postService.getTopAuthors();
+    }
+
     @ApiOperation({
         summary: 'Get post by ID',
         description: 'Retrieves a published post by its ID.',
@@ -172,4 +223,7 @@ export class PostsController {
     ) {
         return this.postService.deletePost(id,request.user);
     }
+
+
+    
 }

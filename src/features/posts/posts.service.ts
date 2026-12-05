@@ -452,6 +452,45 @@ export class PostsService {
 
         return post;
     }
+
+
+    async getTopAuthors() {
+        const authors = await this.postRepository
+            .createQueryBuilder('post')
+            .innerJoin('post.author', 'author')
+            .leftJoin('author.avatarMedia', 'avatarMedia')
+            .select('author.id', 'id')
+            .addSelect('author.username', 'username')
+            .addSelect('avatarMedia.id', 'avatarMediaId')
+            .addSelect('avatarMedia.filename', 'avatarFilename')
+            .addSelect('avatarMedia.path', 'avatarPath')
+            .addSelect('COUNT(post.id)', 'articleCount')
+            .where('post.status = :status', {
+                status: PostStatus.PUBLISHED,
+            })
+            .groupBy('author.id')
+            .addGroupBy('author.username')
+            .addGroupBy('avatarMedia.id')
+            .addGroupBy('avatarMedia.filename')
+            .addGroupBy('avatarMedia.path')
+            .orderBy('COUNT(post.id)', 'DESC')
+            .addOrderBy('author.id', 'ASC')
+            .limit(4)
+            .getRawMany();
+
+        return authors.map(author => ({
+            id: Number(author.id),
+            username: author.username,
+            avatarMedia: author.avatarMediaId
+                ? {
+                    id: Number(author.avatarMediaId),
+                    filename: author.avatarFilename,
+                    path: author.avatarPath,
+                }
+                : null,
+            articleCount: Number(author.articleCount),
+        }));
+    }
     
 
 }

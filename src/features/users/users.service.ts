@@ -35,6 +35,8 @@ export class UsersService {
             throw new NotFoundException('User not found');
         }
 
+        const { avatarMedia, password, ...safeUser } = user;
+
         return user
     }
 
