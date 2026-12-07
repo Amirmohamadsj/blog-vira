@@ -464,6 +464,7 @@ export class PostsService {
             .addSelect('avatarMedia.id', 'avatarMediaId')
             .addSelect('avatarMedia.filename', 'avatarFilename')
             .addSelect('avatarMedia.path', 'avatarPath')
+            .addSelect('author.email', 'email')
             .addSelect('COUNT(post.id)', 'articleCount')
             .where('post.status = :status', {
                 status: PostStatus.PUBLISHED,
@@ -473,6 +474,7 @@ export class PostsService {
             .addGroupBy('avatarMedia.id')
             .addGroupBy('avatarMedia.filename')
             .addGroupBy('avatarMedia.path')
+            .addGroupBy('author.email')
             .orderBy('COUNT(post.id)', 'DESC')
             .addOrderBy('author.id', 'ASC')
             .limit(4)
@@ -489,6 +491,7 @@ export class PostsService {
                 }
                 : null,
             articleCount: Number(author.articleCount),
+            email: author.email,
         }));
     }
     

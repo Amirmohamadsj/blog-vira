@@ -109,6 +109,10 @@ export class PostsController {
                         type: 'number',
                         example: 8,
                     },
+                    email: {
+                        type: 'string',
+                        example: 'author@example.com',
+                    },
                 },
             },
         },
