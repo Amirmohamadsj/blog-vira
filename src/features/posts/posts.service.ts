@@ -363,6 +363,9 @@ export class PostsService {
   async deletePost(id: number,user : AuthTokenPayload): Promise<void> {
     const post = await this.postRepository.findOne({
         where: { id },
+        relations: {
+            author: true,
+        },
     });
 
     if (!post) {
