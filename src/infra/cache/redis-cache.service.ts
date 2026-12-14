@@ -61,4 +61,24 @@ export class RedisCacheService
   async sRem(key: string, member: string): Promise<void> {
       await this.redis.srem(key, member);
   }
+
+  async delByPattern(pattern: string): Promise<void> {
+    let cursor = '0';
+
+    do {
+      const [nextCursor, keys] = await this.redis.scan(
+        cursor,
+        'MATCH',
+        pattern,
+        'COUNT',
+        100,
+      );
+
+      cursor = nextCursor;
+
+      if (keys.length > 0) {
+        await this.redis.del(...keys);
+      }
+    } while (cursor !== '0');
+  }
 }

@@ -259,7 +259,7 @@ export class PostsService {
     try {
       const savedPost = await this.postRepository.save(newPost);
 
-      await this.cacheService.del('posts:all')
+      await this.cacheService.delByPattern('posts:all:*')
       return savedPost;
     } catch (error) {
     if (
@@ -353,7 +353,7 @@ export class PostsService {
 
     const updatedPost = await this.postRepository.save(post);
 
-    await this.cacheService.del('posts:all');
+    await this.cacheService.delByPattern('posts:all:*');
     await this.cacheService.del(`posts:${id}`);
 
 
@@ -377,7 +377,7 @@ export class PostsService {
     await this.postRepository.remove(post);
 
 
-    await this.cacheService.del('posts:all');
+    await this.cacheService.delByPattern('posts:all:*');
     await this.cacheService.del(`posts:${id}`);
 
   }

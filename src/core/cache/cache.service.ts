@@ -15,6 +15,10 @@ export abstract class  CacheService {
     
     abstract del(key : string):Promise<void>;
 
+    abstract delByPattern(pattern: string): Promise<void>;
+
+    
+
     abstract eval(
         script: string,
         keys: string[],
